@@ -1,0 +1,140 @@
+from collections import defaultdict
+from decimal import Decimal
+
+import pytest
+
+from limit_order_matching_engine import main
+
+
+@pytest.fixture(autouse=True)
+def empty_order_book(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(main, "asks", defaultdict(list))
+    monkeypatch.setattr(main, "bids", defaultdict(list))
+
+
+# BUY
+
+def test_buy_order_added_to_empty_book():
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 10)
+
+    assert main.bids[Decimal("100")] == [10]
+    assert dict(main.asks) == {}
+
+
+def test_buy_order_does_not_match_higher_ask():
+    main.asks[Decimal("110")] = [5]
+
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 5)
+
+    assert main.asks[Decimal("110")] == [5]
+    assert main.bids[Decimal("100")] == [5]
+
+
+def test_buy_order_fully_matches_ask():
+    main.asks[Decimal("100")] = [10]
+
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 10)
+
+    assert main.asks[Decimal("100")] == []
+    assert dict(main.bids) == {}
+
+
+def test_buy_order_partially_matches_ask():
+    main.asks[Decimal("100")] = [10]
+
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 4)
+
+    assert main.asks[Decimal("100")] == [6]
+    assert dict(main.bids) == {}
+
+
+def test_buy_order_respects_price_priority():
+    main.asks[Decimal("100")] = [10]
+    main.asks[Decimal("105")] = [10]
+
+    main.place_limit_order(main.Action.BUY, Decimal("105"), 4)
+
+    assert main.asks[Decimal("100")] == [6]
+    assert main.asks[Decimal("105")] == [10]
+
+
+def test_buy_order_respects_time_priority():
+    main.asks[Decimal("100")] = [5, 10]
+
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 5)
+
+    assert main.asks[Decimal("100")] == [10]
+    assert dict(main.bids) == {}
+
+
+def test_buy_order_makes_consecutive_buys():
+    main.asks[Decimal("100")] = [5, 10]
+    
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 6)
+    
+    assert main.asks[Decimal("100")] == [9]
+    assert dict(main.bids) == {}
+
+
+# SELL
+
+def test_sell_order_added_to_empty_book():
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 10)
+
+    assert main.asks[Decimal("100")] == [10]
+    assert dict(main.bids) == {}
+
+
+def test_sell_order_does_not_match_lower_bid():
+    main.bids[Decimal("100")] = [5]
+
+    main.place_limit_order(main.Action.SELL, Decimal("110"), 5)
+
+    assert main.asks[Decimal("110")] == [5]
+    assert main.bids[Decimal("100")] == [5]
+
+
+def test_sell_order_fully_matches_bid():
+    main.bids[Decimal("100")] = [10]
+
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 10)
+
+    assert main.bids[Decimal("100")] == []
+    assert dict(main.asks) == {}
+
+
+def test_sell_order_partially_matches_bid():
+    main.bids[Decimal("100")] = [10]
+
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 4)
+
+    assert main.bids[Decimal("100")] == [6]
+    assert dict(main.asks) == {}
+
+
+def test_sell_order_respects_price_priority():
+    main.bids[Decimal("100")] = [10]
+    main.bids[Decimal("105")] = [10]
+
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 4)
+
+    assert main.bids[Decimal("100")] == [10]
+    assert main.bids[Decimal("105")] == [6]
+
+
+def test_sell_order_respects_time_priority():
+    main.bids[Decimal("100")] = [5, 10]
+
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 5)
+
+    assert main.bids[Decimal("100")] == [10]
+    assert dict(main.asks) == {}
+
+
+def test_sell_order_makes_consecutive_sells():
+    main.bids[Decimal("100")] = [5, 10]
+    
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 6)
+    
+    assert main.bids[Decimal("100")] == [9]
+    assert dict(main.asks) == {}
