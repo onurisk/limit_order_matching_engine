@@ -1,6 +1,6 @@
 from enum import Enum
 from enum import auto
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from collections import defaultdict
 
 class Action(Enum):
@@ -15,18 +15,18 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
         matching_orders: dict[Decimal, list[int]] = {
             k: v for k, v in asks.items() if k <= price
             }
-        while matching_orders and amount > 0:
-            min_key = min(matching_orders)
-            current_order_amounts = matching_orders[min_key]
-            for i, current_amount in enumerate(current_order_amounts):
+        dict(sorted(matching_orders.items()))
+        for _,v in matching_orders.items():
+            while v and amount > 0:
+                current_amount = v[0]
                 if current_amount > amount:
-                    asks[min_key][i] -= amount
+                    v[0] -= amount
                     amount = 0
-                if current_amount == amount:
-                    asks[min_key].pop(i)
+                elif current_amount == amount:
+                    v.pop(0)
                     amount = 0
-                if current_amount < amount:
-                    asks[min_key].pop(i)
+                elif current_amount < amount:
+                    v.pop(0)
                     amount -= current_amount
                 if amount == 0: break
         if amount > 0:
@@ -36,23 +36,59 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
             matching_orders: dict[Decimal, list[int]] = {
                 k: v for k, v in bids.items() if k >= price
                 }
-            while matching_orders and amount > 0:
-                max_key = max(matching_orders)
-                current_order_amounts = matching_orders[max_key]
-                for i, current_amount in enumerate(current_order_amounts):
+            matching_orders = dict(sorted(matching_orders.items(), reverse=True))
+            for _,v in matching_orders.items():
+                while v and amount > 0:
+                    current_amount = v[0]
                     if current_amount > amount:
-                        bids[max_key][i] -= amount
+                        v[0] -= amount
                         amount = 0
-                    if current_amount == amount:
-                        bids[max_key].pop(i)
+                    elif current_amount == amount:
+                        v.pop(0)
                         amount = 0
-                    if current_amount < amount:
-                        bids[max_key].pop(i)
+                    elif current_amount < amount:
+                        v.pop(0)
                         amount -= current_amount
                     if amount == 0: break
             if amount > 0:
                 asks[price].append(amount)
+            print(bids)
 
 
-def main() -> None:
-    print("Hello from limit-order-matching-engine!")
+def run_cli() -> None:
+    print("Welcome to Limit Order Matching Engine!\n")
+    print("Exit whenever by typing 'exit'.\n")
+
+    while True:
+        try:
+            action_input = input("Type 'buy' or 'sell' for desired order type: ").strip().lower()
+            if action_input == "exit": break
+            if action_input not in ("buy", "sell"):
+                print("Invalid action. Please try again.")
+            
+            price_input = input("Price: ").strip()
+            if price_input == "exit": break
+
+            amount_input = input("Amount: ").strip()
+            if amount_input == "exit": break
+
+            action = Action.BUY if action_input == "buy" else Action.SELL
+            price = Decimal(price_input)
+            amount = int(amount_input)
+
+            place_limit_order(action, price, amount)
+
+            print("Order placed successfully.")
+
+            print(f"Asks: {asks}")
+            print(f"Bids: {bids}")
+
+        except (ValueError, InvalidOperation):
+            print("Invalid price or amount. Please try again.\n")
+        except (EOFError, KeyboardInterrupt):
+            print("\nExiting...")
+            break
+
+
+if __name__ == "__main__":
+    run_cli()

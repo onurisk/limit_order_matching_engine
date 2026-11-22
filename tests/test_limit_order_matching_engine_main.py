@@ -68,13 +68,21 @@ def test_buy_order_respects_time_priority():
 
 
 def test_buy_order_makes_consecutive_buys():
-    main.asks[Decimal("100")] = [5, 10]
+    main.asks[Decimal("100")] = [5, 5, 10]
     
-    main.place_limit_order(main.Action.BUY, Decimal("100"), 6)
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 11)
     
     assert main.asks[Decimal("100")] == [9]
     assert dict(main.bids) == {}
 
+
+def test_buy_order_both_completes_and_creates_new_entry():
+    main.asks[Decimal("100")] = [5]
+    
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 6)
+    
+    assert main.bids[Decimal("100")] == [1]
+    assert main.asks[Decimal("100")] == []
 
 # SELL
 
@@ -132,9 +140,18 @@ def test_sell_order_respects_time_priority():
 
 
 def test_sell_order_makes_consecutive_sells():
-    main.bids[Decimal("100")] = [5, 10]
+    main.bids[Decimal("100")] = [5, 5, 10]
     
-    main.place_limit_order(main.Action.SELL, Decimal("100"), 6)
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 11)
     
     assert main.bids[Decimal("100")] == [9]
     assert dict(main.asks) == {}
+
+
+def test_sell_order_both_completes_and_creates_new_entry():
+    main.bids[Decimal("100")] = [5]
+    
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 6)
+    
+    assert main.bids[Decimal("100")] == []
+    assert main.asks[Decimal("100")] == [1]
