@@ -18,6 +18,22 @@ On the first run, uv sets up the Python environment and installs the project and
 
 Enter `sell`, `100`, and `5` at the prompts. Then enter `buy`, `100`, and `2`. The engine prints `Filled 2 @ 100` and leaves 3 units for sale at `100`. Type `exit` to quit.
 
+### Run the demo from a file
+
+From the repository root, run the orders in [demo.txt](demo.txt).
+
+**Bash or zsh**
+
+```bash
+uv run limit-order-matching-engine < demo.txt
+```
+
+**PowerShell**
+
+```powershell
+Get-Content .\demo.txt | uv run limit-order-matching-engine
+```
+
 ## Tests
 
 Run the test suite from the repository root:
