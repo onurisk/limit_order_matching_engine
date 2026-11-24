@@ -49,8 +49,8 @@ def test_buy_order_partially_matches_ask():
 
 
 def test_buy_order_respects_price_priority():
-    main.asks[Decimal("100")] = [10]
     main.asks[Decimal("105")] = [10]
+    main.asks[Decimal("100")] = [10]
 
     main.place_limit_order(main.Action.BUY, Decimal("105"), 4)
 

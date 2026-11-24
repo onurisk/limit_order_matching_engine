@@ -15,7 +15,7 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
         matching_orders: dict[Decimal, list[int]] = {
             k: v for k, v in asks.items() if k <= price
             }
-        dict(sorted(matching_orders.items()))
+        matching_orders = dict(sorted(matching_orders.items()))
         for _,v in matching_orders.items():
             while v and amount > 0:
                 current_amount = v[0]
