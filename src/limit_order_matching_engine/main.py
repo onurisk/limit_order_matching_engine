@@ -2,6 +2,8 @@ from enum import Enum
 from enum import auto
 from decimal import Decimal, InvalidOperation
 from collections import defaultdict
+import sys
+import pprint
 
 class Action(Enum):
     BUY = auto()
@@ -11,8 +13,23 @@ bids: dict[Decimal, list[int]] = defaultdict(list)
 asks: dict[Decimal, list[int]] = defaultdict(list)
 
 
-def report_filled(price: Decimal, amount: int):
-    print(f"Filled {amount} @ {price}\n")
+def report_order(message: str, price: Decimal, amount: int):
+    print(f"{message} {amount} @ {price}\n")
+
+
+def print_orderbook():
+    print("Asks:")
+    if not asks:
+        print("  None")
+    else:
+        for k,v in asks.items():
+            print(f"  {v} @ {k}\n")
+    print("Bids:")
+    if not bids:
+        print("  None\n")
+    else:
+        for k,v in bids.items():
+            print(f"  {v} @ {k}\n")
 
 
 def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
@@ -40,10 +57,11 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                     v.pop(0)
                     amount -= current_amount
                 if not v: del asks[k]
-                report_filled(k, to_fill)
+                report_order("Bought", k, to_fill)
                 if amount == 0: break
         if amount > 0:
             bids[price].append(amount)
+            report_order("Placed bid", price, amount)
 
     if action is Action.SELL:
             matching_orders: dict[Decimal, list[int]] = {
@@ -64,49 +82,74 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                         v.pop(0)
                         amount -= current_amount
                     if not v: del bids[k]
-                    report_filled(k, to_fill)
+                    report_order("Sold", k, to_fill)
                     if amount == 0: break
             if amount > 0:
                 asks[price].append(amount)
-            print(bids)
+                report_order("Placed ask", price, amount)
 
 
 def run_cli() -> None:
-    print("Welcome to Limit Order Matching Engine!\n")
-    print("Exit whenever by typing 'exit'.")
-
-    while True:
-        try:
-            action_input = input("\nType 'buy' or 'sell' for desired order type: ").strip().lower()
-            if action_input == "exit": break
-            if action_input not in ("buy", "sell"):
-                print("Invalid action. Please try again.")
-                continue
-            
-            price_input = input("Price: ").strip()
-            if price_input == "exit": break
-
-            amount_input = input("Amount: ").strip()
-            if amount_input == "exit": break
-
-            action = Action.BUY if action_input == "buy" else Action.SELL
-            price = Decimal(price_input)
-            amount = int(amount_input)
-
-            place_limit_order(action, price, amount)
-
-            print("Order placed successfully.")
-
-            print(f"Asks: {asks}")
-            print(f"Bids: {bids}")
-
-        except (ValueError, InvalidOperation) as exc:
-            print(exc)
-
-        except (EOFError, KeyboardInterrupt):
-            print("\nExiting...")
-            break
-
+    if sys.stdin.isatty():
+        print("Welcome to Limit Order Matching Engine!\n")
+        print("Exit whenever by typing 'exit'.")
+        
+        while True:
+            try:
+                action_input = input("Type 'buy' or 'sell' for desired order type: ").strip().lower()
+                if action_input == "exit": break
+                if action_input not in ("buy", "sell"):
+                    print("Invalid action. Please try again.")
+                    continue
+                    
+                price_input = input("Price: ").strip()
+                if price_input == "exit": break
+        
+                amount_input = input("Amount: ").strip()
+                if amount_input == "exit": break
+                print()
+        
+                action = Action.BUY if action_input == "buy" else Action.SELL
+                price = Decimal(price_input)
+                amount = int(amount_input)
+    
+                place_limit_order(action, price, amount)
+                print_orderbook()
+        
+            except (ValueError, InvalidOperation) as exc:
+                print(exc)
+        
+            except (EOFError, KeyboardInterrupt):
+                print("Exiting...")
+                break
+    else:
+        while True:
+            try:
+                action_input = input().strip().lower()
+                if action_input == "exit": break
+                if action_input not in ("buy", "sell"):
+                    print("Invalid action. Please try again.")
+                    continue
+                    
+                price_input = input().strip()
+                if price_input == "exit": break
+        
+                amount_input = input().strip()
+                if amount_input == "exit": break
+        
+                action = Action.BUY if action_input == "buy" else Action.SELL
+                price = Decimal(price_input)
+                amount = int(amount_input)
+    
+                place_limit_order(action, price, amount)
+                print_orderbook()
+        
+            except (ValueError, InvalidOperation) as exc:
+                print(exc)
+                
+            except (EOFError, KeyboardInterrupt):
+                print("Exiting...")
+                break
 
 def main():
     run_cli()
