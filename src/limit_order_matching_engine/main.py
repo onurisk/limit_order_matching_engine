@@ -40,7 +40,7 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                     v.pop(0)
                     amount -= current_amount
                 if not v: del asks[k]
-                report_filled(price, to_fill)
+                report_filled(k, to_fill)
                 if amount == 0: break
         if amount > 0:
             bids[price].append(amount)
@@ -64,7 +64,7 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                         v.pop(0)
                         amount -= current_amount
                     if not v: del bids[k]
-                    report_filled(price, to_fill)
+                    report_filled(k, to_fill)
                     if amount == 0: break
             if amount > 0:
                 asks[price].append(amount)
