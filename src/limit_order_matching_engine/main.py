@@ -10,6 +10,11 @@ class Action(Enum):
 bids: dict[Decimal, list[int]] = defaultdict(list)
 asks: dict[Decimal, list[int]] = defaultdict(list)
 
+
+def report_filled(price: Decimal, amount: int):
+    print(f"Filled {amount} @ {price}\n")
+
+
 def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
     if price.is_infinite() or price <= 0:
         raise ValueError("Invalid price.")
@@ -21,9 +26,10 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
             k: v for k, v in asks.items() if k <= price
             }
         matching_orders = dict(sorted(matching_orders.items()))
-        for _,v in matching_orders.items():
+        for k,v in matching_orders.items():
             while v and amount > 0:
                 current_amount = v[0]
+                to_fill = min(current_amount, amount)
                 if current_amount > amount:
                     v[0] -= amount
                     amount = 0
@@ -33,6 +39,8 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                 elif current_amount < amount:
                     v.pop(0)
                     amount -= current_amount
+                if not v: del asks[k]
+                report_filled(price, to_fill)
                 if amount == 0: break
         if amount > 0:
             bids[price].append(amount)
@@ -42,9 +50,10 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                 k: v for k, v in bids.items() if k >= price
                 }
             matching_orders = dict(sorted(matching_orders.items(), reverse=True))
-            for _,v in matching_orders.items():
+            for k,v in matching_orders.items():
                 while v and amount > 0:
                     current_amount = v[0]
+                    to_fill = min(current_amount, amount)
                     if current_amount > amount:
                         v[0] -= amount
                         amount = 0
@@ -54,6 +63,8 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
                     elif current_amount < amount:
                         v.pop(0)
                         amount -= current_amount
+                    if not v: del bids[k]
+                    report_filled(price, to_fill)
                     if amount == 0: break
             if amount > 0:
                 asks[price].append(amount)
@@ -97,5 +108,9 @@ def run_cli() -> None:
             break
 
 
-if __name__ == "__main__":
+def main():
     run_cli()
+
+
+if __name__ == "__main__":
+    main()
