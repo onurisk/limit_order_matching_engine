@@ -16,7 +16,7 @@ On the first run, uv sets up the Python environment and installs the project and
 
 ## Quick Example
 
-Enter `sell`, `100`, and `5` at the prompts. Then enter `buy`, `100`, and `2`. The engine prints `Filled 2 @ 100` and leaves 3 units for sale at `100`. Type `exit` to quit.
+Enter `sell`, `100`, and `5` at the prompts. Then enter `buy`, `100`, and `2`. The engine prints `Bought 2 @ 100` and leaves 3 units for sale at `100`. Type `exit` to quit.
 
 ### Run the demo from a file
 
