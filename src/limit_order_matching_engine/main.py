@@ -11,6 +11,11 @@ bids: dict[Decimal, list[int]] = defaultdict(list)
 asks: dict[Decimal, list[int]] = defaultdict(list)
 
 def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
+    if price.is_infinite() or price <= 0:
+        raise ValueError("Invalid price.")
+    if amount <= 0:
+        raise ValueError("Invalid amount.")
+    
     if action is Action.BUY:
         matching_orders: dict[Decimal, list[int]] = {
             k: v for k, v in asks.items() if k <= price
@@ -57,14 +62,15 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
 
 def run_cli() -> None:
     print("Welcome to Limit Order Matching Engine!\n")
-    print("Exit whenever by typing 'exit'.\n")
+    print("Exit whenever by typing 'exit'.")
 
     while True:
         try:
-            action_input = input("Type 'buy' or 'sell' for desired order type: ").strip().lower()
+            action_input = input("\nType 'buy' or 'sell' for desired order type: ").strip().lower()
             if action_input == "exit": break
             if action_input not in ("buy", "sell"):
                 print("Invalid action. Please try again.")
+                continue
             
             price_input = input("Price: ").strip()
             if price_input == "exit": break
@@ -83,8 +89,9 @@ def run_cli() -> None:
             print(f"Asks: {asks}")
             print(f"Bids: {bids}")
 
-        except (ValueError, InvalidOperation):
-            print("Invalid price or amount. Please try again.\n")
+        except (ValueError, InvalidOperation) as exc:
+            print(exc)
+
         except (EOFError, KeyboardInterrupt):
             print("\nExiting...")
             break

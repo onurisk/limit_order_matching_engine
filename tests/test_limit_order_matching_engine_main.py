@@ -1,5 +1,5 @@
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 import pytest
 
@@ -10,6 +10,19 @@ from limit_order_matching_engine import main
 def empty_order_book(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(main, "asks", defaultdict(list))
     monkeypatch.setattr(main, "bids", defaultdict(list))
+
+
+def test_invalid_price():
+    with pytest.raises(ValueError, match="Invalid price."):
+        main.place_limit_order(main.Action.BUY, Decimal("-1"), 10)
+
+    with pytest.raises(InvalidOperation):
+        main.place_limit_order(main.Action.BUY, Decimal("NaN"), 10)
+
+
+def test_invalid_amount():
+    with pytest.raises(ValueError, match="Invalid amount."):
+        main.place_limit_order(main.Action.BUY, Decimal("10"), -1)
 
 
 # BUY
