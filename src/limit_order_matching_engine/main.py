@@ -13,23 +13,22 @@ bids: dict[Decimal, list[int]] = defaultdict(list)
 asks: dict[Decimal, list[int]] = defaultdict(list)
 
 
-def report_order(message: str, price: Decimal, amount: int):
-    print(f"{message} {amount} @ {price}\n")
+def report_order(action: Action, price: Decimal, amount: int):
+    print(f"{action} {amount} @ {price}\n")
 
 
 def print_orderbook():
-    print("Asks:")
-    if not asks:
-        print("  None")
-    else:
-        for k,v in asks.items():
-            print(f"  {v} @ {k}\n")
-    print("Bids:")
-    if not bids:
-        print("  None\n")
-    else:
-        for k,v in bids.items():
-            print(f"  {v} @ {k}\n")
+    books = [asks, bids]
+    for i, book in enumerate(books):
+        if i == 0:
+            print("Asks:")
+        else:
+            print("Bids:")
+        if not book:
+            print("  None\n")
+        else:
+            for k, v in book.items():
+                print(f"  {v} @ {k}\n")
 
 
 def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
@@ -37,56 +36,37 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
         raise ValueError("Invalid price.")
     if amount <= 0:
         raise ValueError("Invalid amount.")
-    
+
     if action is Action.BUY:
         matching_orders: dict[Decimal, list[int]] = {
             k: v for k, v in asks.items() if k <= price
             }
         matching_orders = dict(sorted(matching_orders.items()))
-        for k,v in matching_orders.items():
-            while v and amount > 0:
-                current_amount = v[0]
-                to_fill = min(current_amount, amount)
-                if current_amount > amount:
-                    v[0] -= amount
-                    amount = 0
-                elif current_amount == amount:
-                    v.pop(0)
-                    amount = 0
-                elif current_amount < amount:
-                    v.pop(0)
-                    amount -= current_amount
-                if not v: del asks[k]
-                report_order("Bought", k, to_fill)
-                if amount == 0: break
-        if amount > 0:
-            bids[price].append(amount)
-            report_order("Placed bid", price, amount)
+    else:
+        matching_orders: dict[Decimal, list[int]] = {
+            k: v for k, v in bids.items() if k >= price
+            }
+        matching_orders = dict(sorted(matching_orders.items(), reverse=True))
 
-    if action is Action.SELL:
-            matching_orders: dict[Decimal, list[int]] = {
-                k: v for k, v in bids.items() if k >= price
-                }
-            matching_orders = dict(sorted(matching_orders.items(), reverse=True))
-            for k,v in matching_orders.items():
-                while v and amount > 0:
-                    current_amount = v[0]
-                    to_fill = min(current_amount, amount)
-                    if current_amount > amount:
-                        v[0] -= amount
-                        amount = 0
-                    elif current_amount == amount:
-                        v.pop(0)
-                        amount = 0
-                    elif current_amount < amount:
-                        v.pop(0)
-                        amount -= current_amount
-                    if not v: del bids[k]
-                    report_order("Sold", k, to_fill)
-                    if amount == 0: break
-            if amount > 0:
-                asks[price].append(amount)
-                report_order("Placed ask", price, amount)
+    for k,v in matching_orders.items():
+        while v and amount > 0:
+            to_fill = min(v[0], amount)
+            v[0] -= to_fill
+            amount -= to_fill
+            if v[0] == 0: v.pop(0)
+            if not v:
+                if action is Action.BUY:
+                    del asks[k]
+                else:
+                    del bids[k]
+            report_order(action, k, to_fill)
+            if amount == 0: break
+
+    if amount > 0:
+        if action is Action.BUY:
+            bids[price].append(amount)
+        else:
+            asks[price].append(amount)
 
 
 def run_cli() -> None:
