@@ -90,66 +90,53 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
 
 
 def run_cli() -> None:
-    if sys.stdin.isatty():
+    input_text = ""
+    price_text = ""
+    amount_text = ""
+
+    user_present = sys.stdin.isatty()
+
+    if user_present:
         print("Welcome to Limit Order Matching Engine!\n")
         print("Exit whenever by typing 'exit'.")
+        input_text = "Type 'buy' or 'sell' for desired order type: "
+        price_text = "Price: "
+        amount_text = "Amount: "
         
-        while True:
-            try:
-                action_input = input("Type 'buy' or 'sell' for desired order type: ").strip().lower()
-                if action_input == "exit": break
-                if action_input not in ("buy", "sell"):
-                    print("Invalid action. Please try again.")
-                    continue
-                    
-                price_input = input("Price: ").strip()
-                if price_input == "exit": break
+
+    while True:
+        try:
+            input_text = ""
+            if user_present:
+                input_text = "Type 'buy' or 'sell' for desired order type: "
+
+            action_input = input(input_text).strip().lower()
+
+            if action_input == "exit": break
+            if action_input not in ("buy", "sell"):
+                print("Invalid action. Please try again.")
+                continue
+
+            price_input = input(price_text).strip()
+            if price_input == "exit": break
         
-                amount_input = input("Amount: ").strip()
-                if amount_input == "exit": break
-                print()
+            amount_input = input(amount_text).strip()
+            if amount_input == "exit": break
         
-                action = Action.BUY if action_input == "buy" else Action.SELL
-                price = Decimal(price_input)
-                amount = int(amount_input)
+            action = Action.BUY if action_input == "buy" else Action.SELL
+            price = Decimal(price_input)
+            amount = int(amount_input)
     
-                place_limit_order(action, price, amount)
-                print_orderbook()
-        
-            except (ValueError, InvalidOperation) as exc:
-                print(exc)
-        
-            except (EOFError, KeyboardInterrupt):
-                print("Exiting...")
-                break
-    else:
-        while True:
-            try:
-                action_input = input().strip().lower()
-                if action_input == "exit": break
-                if action_input not in ("buy", "sell"):
-                    print("Invalid action. Please try again.")
-                    continue
-                    
-                price_input = input().strip()
-                if price_input == "exit": break
-        
-                amount_input = input().strip()
-                if amount_input == "exit": break
-        
-                action = Action.BUY if action_input == "buy" else Action.SELL
-                price = Decimal(price_input)
-                amount = int(amount_input)
-    
-                place_limit_order(action, price, amount)
-                print_orderbook()
-        
-            except (ValueError, InvalidOperation) as exc:
-                print(exc)
+            place_limit_order(action, price, amount)
+            print_orderbook()
+
+        except (ValueError, InvalidOperation) as exc:
+            print(exc)
                 
-            except (EOFError, KeyboardInterrupt):
-                print("Exiting...")
-                break
+        except (EOFError, KeyboardInterrupt):
+            print("Exiting...")
+            break
+
 
 def main():
     run_cli()
