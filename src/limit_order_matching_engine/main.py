@@ -90,37 +90,33 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
 
 
 def run_cli() -> None:
-    input_text = ""
-    price_text = ""
-    amount_text = ""
+    input_prompt = ""
+    price_prompt = ""
+    amount_prompt = ""
 
     user_present = sys.stdin.isatty()
 
     if user_present:
         print("Welcome to Limit Order Matching Engine!\n")
         print("Exit whenever by typing 'exit'.")
-        input_text = "Type 'buy' or 'sell' for desired order type: "
-        price_text = "Price: "
-        amount_text = "Amount: "
+        input_prompt = "Type 'buy' or 'sell' for desired order type: "
+        price_prompt = "Price: "
+        amount_prompt = "Amount: "
         
 
     while True:
         try:
-            input_text = ""
-            if user_present:
-                input_text = "Type 'buy' or 'sell' for desired order type: "
-
-            action_input = input(input_text).strip().lower()
+            action_input = input(input_prompt).strip().lower()
 
             if action_input == "exit": break
             if action_input not in ("buy", "sell"):
                 print("Invalid action. Please try again.")
                 continue
 
-            price_input = input(price_text).strip()
+            price_input = input(price_prompt).strip()
             if price_input == "exit": break
         
-            amount_input = input(amount_text).strip()
+            amount_input = input(amount_prompt).strip()
             if amount_input == "exit": break
         
             action = Action.BUY if action_input == "buy" else Action.SELL
