@@ -14,16 +14,13 @@ asks: dict[Decimal, list[int]] = defaultdict(list)
 
 
 def report_order(action: Action, price: Decimal, amount: int):
-    print(f"{action} {amount} @ {price}\n")
+    print(f"{action.name.capitalize()} {amount} @ {price}\n")
 
 
 def print_orderbook():
-    books = [asks, bids]
-    for i, book in enumerate(books):
-        if i == 0:
-            print("Asks:")
-        else:
-            print("Bids:")
+    books = [("Asks", asks), ("Bids", bids)]
+    for label, book in books:
+        print(f"{label}")
         if not book:
             print("  None\n")
         else:
@@ -42,30 +39,29 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
             k: v for k, v in asks.items() if k <= price
             }
         matching_orders = dict(sorted(matching_orders.items()))
-    else:
+    elif action is Action.SELL:
         matching_orders: dict[Decimal, list[int]] = {
             k: v for k, v in bids.items() if k >= price
             }
         matching_orders = dict(sorted(matching_orders.items(), reverse=True))
 
-    for k,v in matching_orders.items():
-        while v and amount > 0:
-            to_fill = min(v[0], amount)
-            v[0] -= to_fill
+    for decimal_price, decimal_price_orders in matching_orders.items():
+        while decimal_price_orders and amount > 0:
+            to_fill = min(decimal_price_orders[0], amount)
+            decimal_price_orders[0] -= to_fill
             amount -= to_fill
-            if v[0] == 0: v.pop(0)
-            if not v:
+            if decimal_price_orders[0] == 0: decimal_price_orders.pop(0)
+            if not decimal_price_orders:
                 if action is Action.BUY:
-                    del asks[k]
+                    del asks[decimal_price]
                 else:
-                    del bids[k]
-            report_order(action, k, to_fill)
-            if amount == 0: break
+                    del bids[decimal_price]
+            report_order(action, decimal_price, to_fill)
 
     if amount > 0:
         if action is Action.BUY:
             bids[price].append(amount)
-        else:
+        elif action is Action.SELL:
             asks[price].append(amount)
 
 
