@@ -3,7 +3,6 @@ from enum import auto
 from decimal import Decimal, InvalidOperation
 from collections import defaultdict
 import sys
-import pprint
 
 class Action(Enum):
     BUY = auto()
@@ -33,30 +32,33 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
         raise ValueError("Invalid price.")
     if amount <= 0:
         raise ValueError("Invalid amount.")
+    if not isinstance(action, Action):
+        raise ValueError("Invalid action.")
 
     if action is Action.BUY:
-        matching_orders: dict[Decimal, list[int]] = {
+        matching_levels: dict[Decimal, list[int]] = {
             k: v for k, v in asks.items() if k <= price
             }
-        matching_orders = dict(sorted(matching_orders.items()))
+        matching_levels = dict(sorted(matching_levels.items()))
     elif action is Action.SELL:
-        matching_orders: dict[Decimal, list[int]] = {
+        matching_levels: dict[Decimal, list[int]] = {
             k: v for k, v in bids.items() if k >= price
             }
-        matching_orders = dict(sorted(matching_orders.items(), reverse=True))
+        matching_levels = dict(sorted(matching_levels.items(), reverse=True))
 
-    for decimal_price, decimal_price_orders in matching_orders.items():
-        while decimal_price_orders and amount > 0:
-            to_fill = min(decimal_price_orders[0], amount)
-            decimal_price_orders[0] -= to_fill
-            amount -= to_fill
-            if decimal_price_orders[0] == 0: decimal_price_orders.pop(0)
-            if not decimal_price_orders:
+    for resting_price, resting_quantities in matching_levels.items():
+        while resting_quantities and amount > 0:
+            fill_quantity = min(resting_quantities[0], amount)
+            resting_quantities[0] -= fill_quantity
+            amount -= fill_quantity
+            if resting_quantities[0] == 0: resting_quantities.pop(0)
+            if not resting_quantities:
                 if action is Action.BUY:
-                    del asks[decimal_price]
+                    del asks[resting_price]
                 else:
-                    del bids[decimal_price]
-            report_order(action, decimal_price, to_fill)
+                    del bids[resting_price]
+            report_order(action, resting_price, fill_quantity)
+        if amount == 0: break
 
     if amount > 0:
         if action is Action.BUY:
