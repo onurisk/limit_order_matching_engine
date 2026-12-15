@@ -1,15 +1,18 @@
 from enum import Enum
 from enum import auto
 from decimal import Decimal, InvalidOperation
-from collections import defaultdict
 import sys
+from collections import deque
+from sortedcontainers import SortedDict
+
 
 class Action(Enum):
     BUY = auto()
     SELL = auto()
 
-bids: dict[Decimal, list[int]] = defaultdict(list)
-asks: dict[Decimal, list[int]] = defaultdict(list)
+
+bids: SortedDict[Decimal, deque[int]] = SortedDict()
+asks: SortedDict[Decimal, deque[int]] = SortedDict()
 
 
 def report_order(action: Action, price: Decimal, amount: int):
@@ -35,36 +38,29 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
     if not isinstance(action, Action):
         raise ValueError("Invalid action.")
 
-    if action is Action.BUY:
-        matching_levels: dict[Decimal, list[int]] = {
-            k: v for k, v in asks.items() if k <= price
-            }
-        matching_levels = dict(sorted(matching_levels.items()))
-    elif action is Action.SELL:
-        matching_levels: dict[Decimal, list[int]] = {
-            k: v for k, v in bids.items() if k >= price
-            }
-        matching_levels = dict(sorted(matching_levels.items(), reverse=True))
+    current_book, opposite_book, best_level_index = (bids, asks, 0) if action is Action.BUY else (asks, bids, -1)
 
-    for resting_price, resting_quantities in matching_levels.items():
+    while opposite_book and amount > 0:
+        resting_price, resting_quantities = opposite_book.peekitem(best_level_index)
+
+        if action is Action.BUY:
+            if price < resting_price: break
+        elif action is Action.SELL:
+            if price > resting_price: break
+
         while resting_quantities and amount > 0:
             fill_quantity = min(resting_quantities[0], amount)
             resting_quantities[0] -= fill_quantity
             amount -= fill_quantity
-            if resting_quantities[0] == 0: resting_quantities.pop(0)
-            if not resting_quantities:
-                if action is Action.BUY:
-                    del asks[resting_price]
-                else:
-                    del bids[resting_price]
+            if resting_quantities[0] == 0: resting_quantities.popleft()
+            if not resting_quantities: del opposite_book[resting_price]
             report_order(action, resting_price, fill_quantity)
-        if amount == 0: break
 
     if amount > 0:
-        if action is Action.BUY:
-            bids[price].append(amount)
-        elif action is Action.SELL:
-            asks[price].append(amount)
+        if price in current_book:
+            current_book[price].append(amount)
+        else:
+            current_book[price] = deque([amount])
 
 
 def run_cli() -> None:

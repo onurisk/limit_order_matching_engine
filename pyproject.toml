@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "pytest>=9.2.0",
+    "sortedcontainers>=2.4.0",
 ]
 
 [project.scripts]
@@ -18,4 +19,5 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "sortedcontainers-stubs>=2.4.3",
 ]
