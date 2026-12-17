@@ -31,15 +31,12 @@ def print_orderbook():
 
 
 def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
-    if price.is_infinite() or price <= 0:
+    if type(price) is not Decimal or price <= 0 or price.is_infinite():
         raise ValueError("Invalid price.")
-    if amount <= 0:
+    if type(amount) is not int or amount <= 0:
         raise ValueError("Invalid amount.")
     if not isinstance(action, Action):
         raise ValueError("Invalid action.")
-
-    price = Decimal(price)
-    amount = int(amount)
 
     current_book, opposite_book, best_level_index = (bids, asks, 0) if action is Action.BUY else (asks, bids, -1)
 
