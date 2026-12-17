@@ -2,7 +2,6 @@ from sortedcontainers import SortedDict
 from decimal import Decimal, InvalidOperation
 from collections import deque
 import pytest
-import math
 from limit_order_matching_engine import main
 
 
@@ -10,6 +9,7 @@ from limit_order_matching_engine import main
 def empty_order_book(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(main, "asks", SortedDict())
     monkeypatch.setattr(main, "bids", SortedDict())
+
 
 @pytest.mark.parametrize("price, expected_error", [
     (Decimal("Infinity"), ValueError),
@@ -20,8 +20,15 @@ def empty_order_book(monkeypatch: pytest.MonkeyPatch):
     (Decimal("NaN"), InvalidOperation),
     ])
 def test_invalid_price(price, expected_error):
+    main.asks[Decimal("110")] = deque([5])
+    main.bids[Decimal("100")] = deque([5])
+
     with pytest.raises(expected_error):
         main.place_limit_order(main.Action.BUY, price, 10)
+
+    assert main.asks[Decimal("110")] == deque([5])
+    assert main.bids[Decimal("100")] == deque([5])
+
 
 @pytest.mark.parametrize("amount, expected_error", [
     ("s", ValueError),
@@ -29,10 +36,34 @@ def test_invalid_price(price, expected_error):
     (-1, ValueError),
     (0, ValueError),
     (1.5, ValueError),
-])
+    ])
 def test_invalid_amount(amount, expected_error):
+    main.asks[Decimal("110")] = deque([5])
+    main.bids[Decimal("100")] = deque([5])
+
     with pytest.raises(expected_error):
         main.place_limit_order(main.Action.BUY, Decimal("10"), amount)
+
+    assert main.asks[Decimal("110")] == deque([5])
+    assert main.bids[Decimal("100")] == deque([5])
+
+
+@pytest.mark.parametrize("action, expected_error", [
+    ("CANCEL", ValueError),
+    ("BUY", ValueError),
+    (-1, ValueError),
+    ])
+def test_invalid_action(action, expected_error):
+    main.asks[Decimal("110")] = deque([5])
+    main.bids[Decimal("100")] = deque([5])
+    
+    with pytest.raises(expected_error):
+        main.place_limit_order(action, Decimal("10"), 1)
+    
+    assert main.asks[Decimal("110")] == deque([5])
+    assert main.bids[Decimal("100")] == deque([5])
+
+
 
 
 # BUY
