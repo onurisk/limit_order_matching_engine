@@ -38,6 +38,9 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
     if not isinstance(action, Action):
         raise ValueError("Invalid action.")
 
+    price = Decimal(price)
+    amount = int(amount)
+
     current_book, opposite_book, best_level_index = (bids, asks, 0) if action is Action.BUY else (asks, bids, -1)
 
     while opposite_book and amount > 0:
