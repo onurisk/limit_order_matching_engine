@@ -25,7 +25,6 @@ name = "limit-order-matching-engine"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "pytest" },
     { name = "sortedcontainers" },
 ]
 
@@ -36,10 +35,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "sortedcontainers", specifier = ">=2.4.0" },
-]
+requires-dist = [{ name = "sortedcontainers", specifier = ">=2.4.0" }]
 
 [package.metadata.requires-dev]
 dev = [
