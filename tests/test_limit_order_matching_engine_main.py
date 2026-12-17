@@ -63,8 +63,8 @@ def test_buy_order_partially_matches_ask():
 
 
 def test_buy_order_respects_price_priority():
-    main.asks[Decimal("105")] = deque([10])
-    main.asks[Decimal("100")] = deque([10])
+    main.place_limit_order(main.Action.SELL, Decimal("105"), 10)
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 10)
 
     main.place_limit_order(main.Action.BUY, Decimal("105"), 4)
 
@@ -73,7 +73,8 @@ def test_buy_order_respects_price_priority():
 
 
 def test_buy_order_respects_time_priority():
-    main.asks[Decimal("100")] = deque([5, 10])
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 5)
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 10)
 
     main.place_limit_order(main.Action.BUY, Decimal("100"), 5)
 
@@ -137,8 +138,8 @@ def test_sell_order_partially_matches_bid():
 
 
 def test_sell_order_respects_price_priority():
-    main.bids[Decimal("100")] = deque([10])
-    main.bids[Decimal("105")] = deque([10])
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 10)
+    main.place_limit_order(main.Action.BUY, Decimal("105"), 10)
 
     main.place_limit_order(main.Action.SELL, Decimal("100"), 4)
 
@@ -147,7 +148,8 @@ def test_sell_order_respects_price_priority():
 
 
 def test_sell_order_respects_time_priority():
-    main.bids[Decimal("100")] = deque([5, 10])
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 5)
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 10)
 
     main.place_limit_order(main.Action.SELL, Decimal("100"), 5)
 

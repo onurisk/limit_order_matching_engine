@@ -53,8 +53,9 @@ def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
             resting_quantities[0] -= fill_quantity
             amount -= fill_quantity
             if resting_quantities[0] == 0: resting_quantities.popleft()
-            if not resting_quantities: del opposite_book[resting_price]
             report_order(action, resting_price, fill_quantity)
+
+        if not resting_quantities: del opposite_book[resting_price]
 
     if amount > 0:
         if price in current_book:
