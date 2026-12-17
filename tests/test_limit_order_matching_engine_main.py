@@ -76,9 +76,9 @@ def test_buy_order_respects_time_priority():
     main.place_limit_order(main.Action.SELL, Decimal("100"), 5)
     main.place_limit_order(main.Action.SELL, Decimal("100"), 10)
 
-    main.place_limit_order(main.Action.BUY, Decimal("100"), 5)
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 3)
 
-    assert main.asks[Decimal("100")] == deque([10])
+    assert main.asks[Decimal("100")] == deque([2, 10])
     assert dict(main.bids) == {}
 
 
@@ -89,6 +89,29 @@ def test_buy_order_makes_consecutive_buys():
     
     assert main.asks[Decimal("100")] == deque([9])
     assert dict(main.bids) == {}
+
+
+def test_buy_order_makes_different_price_level_buys():
+    main.asks[Decimal("100")] = deque([5])
+    main.asks[Decimal("101")] = deque([5])
+
+    main.place_limit_order(main.Action.BUY, Decimal("102"), 6)
+
+    with pytest.raises(KeyError):
+        main.asks[Decimal("100")]
+    assert main.asks[Decimal("101")] == deque([4])
+
+
+def test_buy_order_stops_at_unacceptable_price():
+    main.asks[Decimal("99")] = deque([5])
+    main.asks[Decimal("101")] = deque([5])
+
+    main.place_limit_order(main.Action.BUY, Decimal("100"), 6)
+
+    with pytest.raises(KeyError):
+        main.asks[Decimal("99")]
+    assert main.asks[Decimal("101")] == deque([5])
+    assert main.bids[Decimal("100")] == deque([1])
 
 
 def test_buy_order_both_completes_and_creates_new_entry():
@@ -151,9 +174,9 @@ def test_sell_order_respects_time_priority():
     main.place_limit_order(main.Action.BUY, Decimal("100"), 5)
     main.place_limit_order(main.Action.BUY, Decimal("100"), 10)
 
-    main.place_limit_order(main.Action.SELL, Decimal("100"), 5)
+    main.place_limit_order(main.Action.SELL, Decimal("100"), 3)
 
-    assert main.bids[Decimal("100")] == deque([10])
+    assert main.bids[Decimal("100")] == deque([2, 10])
     assert dict(main.asks) == {}
 
 
@@ -164,6 +187,29 @@ def test_sell_order_makes_consecutive_sells():
     
     assert main.bids[Decimal("100")] == deque([9])
     assert dict(main.asks) == {}
+
+
+def test_sell_order_makes_different_price_level_sells():
+    main.bids[Decimal("100")] = deque([5])
+    main.bids[Decimal("101")] = deque([5])
+
+    main.place_limit_order(main.Action.SELL, Decimal("99"), 6)
+
+    with pytest.raises(KeyError):
+        main.bids[Decimal("101")]
+    assert main.bids[Decimal("100")] == deque([4])
+
+
+def test_sell_order_stops_at_unacceptable_price():
+    main.bids[Decimal("100")] = deque([5])
+    main.bids[Decimal("102")] = deque([5])
+
+    main.place_limit_order(main.Action.SELL, Decimal("101"), 6)
+
+    with pytest.raises(KeyError):
+        main.bids[Decimal("102")]
+    assert main.bids[Decimal("100")] == deque([5])
+    assert main.asks[Decimal("101")] == deque([1])
 
 
 def test_sell_order_both_completes_and_creates_new_entry():
