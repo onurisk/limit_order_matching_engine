@@ -31,7 +31,7 @@ def print_orderbook():
 
 
 def place_limit_order(action: Action, price: Decimal, amount: int) -> None:
-    if type(price) is not Decimal or price <= 0 or not price.is_finite():
+    if type(price) is not Decimal or not price.is_finite() or price <= 0:
         raise ValueError("Invalid price.")
     if type(amount) is not int or amount <= 0:
         raise ValueError("Invalid amount.")

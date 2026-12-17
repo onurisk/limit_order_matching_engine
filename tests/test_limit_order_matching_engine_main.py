@@ -26,8 +26,8 @@ def test_invalid_price(price, expected_error):
     with pytest.raises(expected_error):
         main.place_limit_order(main.Action.BUY, price, 10)
 
-    assert main.asks[Decimal("110")] == deque([5])
-    assert main.bids[Decimal("100")] == deque([5])
+    assert main.asks == {Decimal("110"): deque([5])}
+    assert main.bids == {Decimal("100"): deque([5])}
 
 
 @pytest.mark.parametrize("amount, expected_error", [
@@ -44,8 +44,8 @@ def test_invalid_amount(amount, expected_error):
     with pytest.raises(expected_error):
         main.place_limit_order(main.Action.BUY, Decimal("10"), amount)
 
-    assert main.asks[Decimal("110")] == deque([5])
-    assert main.bids[Decimal("100")] == deque([5])
+    assert main.asks == {Decimal("110"): deque([5])}
+    assert main.bids == {Decimal("100"): deque([5])}
 
 
 @pytest.mark.parametrize("action, expected_error", [
@@ -60,10 +60,8 @@ def test_invalid_action(action, expected_error):
     with pytest.raises(expected_error):
         main.place_limit_order(action, Decimal("10"), 1)
     
-    assert main.asks[Decimal("110")] == deque([5])
-    assert main.bids[Decimal("100")] == deque([5])
-
-
+    assert main.asks == {Decimal("110"): deque([5])}
+    assert main.bids == {Decimal("100"): deque([5])}
 
 
 # BUY
