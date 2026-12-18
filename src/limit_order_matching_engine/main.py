@@ -6,7 +6,7 @@ from .action import Action
 from . import matching_engine
 
 
-def report_orders(action: Action, filled: list[tuple[Decimal, int]]):
+def report_filled_orders(action: Action, filled: list[tuple[Decimal, int]]):
     for resting_price, fill_quantity in filled:
         print(f"{action.name.capitalize()} {fill_quantity} @ {resting_price}\n")
 
@@ -26,8 +26,7 @@ def print_orderbook(
 
 
 def run_cli() -> None:
-    asks: SortedDict[Decimal, deque[int]] = SortedDict()
-    bids: SortedDict[Decimal, deque[int]] = SortedDict()
+    orderbook = matching_engine.OrderBook()
 
     input_prompt = ""
     price_prompt = ""
@@ -62,8 +61,9 @@ def run_cli() -> None:
             price = Decimal(price_input)
             amount = int(amount_input)
     
-            filled = matching_engine.place_limit_order(asks, bids, action, price, amount)
-            report_orders(action, filled)
+            filled = orderbook.place_limit_order(action, price, amount)
+            report_filled_orders(action, filled)
+            asks, bids = orderbook.get_orderbook()
             print_orderbook(asks, bids)
 
         except (ValueError, InvalidOperation) as exc:
