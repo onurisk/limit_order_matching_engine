@@ -6,8 +6,9 @@ from .action import Action
 from . import matching_engine
 
 
-def report_order(action: Action, price: Decimal, amount: int):
-    print(f"{action.name.capitalize()} {amount} @ {price}\n")
+def report_orders(action: Action, filled: list[tuple[Decimal, int]]):
+    for resting_price, fill_quantity in filled:
+        print(f"{action.name.capitalize()} {fill_quantity} @ {resting_price}\n")
 
 
 def print_orderbook(
@@ -61,7 +62,8 @@ def run_cli() -> None:
             price = Decimal(price_input)
             amount = int(amount_input)
     
-            matching_engine.place_limit_order(asks, bids, action, price, amount)
+            filled = matching_engine.place_limit_order(asks, bids, action, price, amount)
+            report_orders(action, filled)
             print_orderbook(asks, bids)
 
         except (ValueError, InvalidOperation) as exc:

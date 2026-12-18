@@ -11,7 +11,7 @@ def place_limit_order(
         action: Action, 
         price: Decimal, 
         amount: int
-        ) -> None:
+        ) -> list[tuple[Decimal, int]]:
     if type(price) is not Decimal or not price.is_finite() or price <= 0:
         raise ValueError("Invalid price.")
     if type(amount) is not int or amount <= 0:
@@ -20,6 +20,7 @@ def place_limit_order(
         raise ValueError("Invalid action.")
 
     current_book, opposite_book, best_level_index = (bids, asks, 0) if action is Action.BUY else (asks, bids, -1)
+    order_reports: list[tuple[Decimal, int]] = []
 
     while opposite_book and amount > 0:
         resting_price, resting_quantities = opposite_book.peekitem(best_level_index)
@@ -34,7 +35,7 @@ def place_limit_order(
             resting_quantities[0] -= fill_quantity
             amount -= fill_quantity
             if resting_quantities[0] == 0: resting_quantities.popleft()
-            main.report_order(action, resting_price, fill_quantity)
+            order_reports.append((resting_price, fill_quantity))
 
         if not resting_quantities: del opposite_book[resting_price]
 
@@ -43,3 +44,5 @@ def place_limit_order(
             current_book[price].append(amount)
         else:
             current_book[price] = deque([amount])
+
+    return order_reports
