@@ -1,5 +1,5 @@
 from sortedcontainers import SortedDict
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from collections import deque
 import pytest
 from limit_order_matching_engine import main
@@ -65,10 +65,11 @@ def order_setup(request):
 
 
 def test_order_added_to_empty_book(order_setup):
-    action, _, current_book, _ = order_setup
+    action, _, current_book, opposite_book = order_setup
     main.place_limit_order(action, Decimal("100"), 10)
     
     assert current_book[Decimal("100")] == deque([10])
+    assert opposite_book == {}
 
 
 def test_orders_full_match(order_setup):
