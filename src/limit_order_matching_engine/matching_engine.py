@@ -10,8 +10,19 @@ class OrderBook:
         self._bids: SortedDict[Decimal, deque[int]] = SortedDict()
 
 
-    def get_orderbook(self) -> tuple[SortedDict[Decimal, deque[int]], SortedDict[Decimal, deque[int]]]:
-        return self._asks, self._bids
+    def __create_snapshot(self, book: SortedDict[Decimal, deque[int]]):
+        snapshot = {}
+        for resting_price, resting_quantities in book.items():
+            snapshot[resting_price] = tuple(resting_quantities)
+        
+        return snapshot
+
+
+    def get_orderbook(self) -> tuple[dict[Decimal, tuple[int]], dict[Decimal, tuple[int]]]:
+        asks = self.__create_snapshot(self._asks)
+        bids = self.__create_snapshot(self._bids)
+
+        return asks, bids
     
     
     def place_limit_order(

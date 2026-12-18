@@ -12,8 +12,8 @@ def report_filled_orders(action: Action, filled: list[tuple[Decimal, int]]):
 
 
 def print_orderbook(
-        asks: SortedDict[Decimal, deque[int]],
-        bids: SortedDict[Decimal, deque[int]],
+        asks: dict[Decimal, tuple[int]],
+        bids: dict[Decimal, tuple[int]],
         ):
     books = [("Asks", asks), ("Bids", bids)]
     for label, book in books:
