@@ -18,7 +18,7 @@ class OrderBook:
         return snapshot
 
 
-    def get_orderbook(self) -> tuple[dict[Decimal, tuple[int]], dict[Decimal, tuple[int]]]:
+    def get_order_book(self) -> tuple[dict[Decimal, tuple[int, ...]], dict[Decimal, tuple[int, ...]]]:
         asks = self.__create_snapshot(self._asks)
         bids = self.__create_snapshot(self._bids)
 

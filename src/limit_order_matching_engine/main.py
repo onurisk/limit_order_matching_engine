@@ -1,7 +1,5 @@
 from decimal import Decimal, InvalidOperation
 import sys
-from collections import deque
-from sortedcontainers import SortedDict
 from .action import Action
 from . import matching_engine
 
@@ -12,8 +10,8 @@ def report_filled_orders(action: Action, filled: list[tuple[Decimal, int]]):
 
 
 def print_orderbook(
-        asks: dict[Decimal, tuple[int]],
-        bids: dict[Decimal, tuple[int]],
+        asks: dict[Decimal, tuple[int, ...]],
+        bids: dict[Decimal, tuple[int, ...]],
         ):
     books = [("Asks", asks), ("Bids", bids)]
     for label, book in books:
@@ -63,7 +61,7 @@ def run_cli() -> None:
     
             filled = orderbook.place_limit_order(action, price, amount)
             report_filled_orders(action, filled)
-            asks, bids = orderbook.get_orderbook()
+            asks, bids = orderbook.get_order_book()
             print_orderbook(asks, bids)
 
         except (ValueError, InvalidOperation) as exc:
