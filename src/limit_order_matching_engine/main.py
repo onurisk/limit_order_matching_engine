@@ -5,8 +5,13 @@ from . import matching_engine
 
 
 def report_filled_orders(action: Action, filled: list[tuple[Decimal, int]]):
+    past_tense = ""
+    if action is Action.BUY:
+        past_tense = "Bought"
+    elif action is Action.SELL:
+        past_tense = "Sold"
     for resting_price, fill_quantity in filled:
-        print(f"{action.name.capitalize()} {fill_quantity} @ {resting_price}\n")
+        print(f"[FILL] {past_tense} {fill_quantity} @ {resting_price}")
 
 
 def print_orderbook(
@@ -17,14 +22,23 @@ def print_orderbook(
     for label, book in books:
         print(f"{label}")
         if not book:
-            print("  None\n")
+            print("  None")
         else:
             for k, v in book.items():
-                print(f"  {v} @ {k}\n")
+                print(f"  {list(v)} @ {k}")
+
+
+def print_intro(width: int):
+    print("=" * width)
+    print("LIMIT ORDER MATCHING ENGINE".center(width))
+    print("=" * width)
 
 
 def run_cli() -> None:
     orderbook = matching_engine.OrderBook()
+
+    width = 40
+    print_intro(width)
 
     input_prompt = ""
     price_prompt = ""
@@ -33,12 +47,11 @@ def run_cli() -> None:
     user_present = sys.stdin.isatty()
 
     if user_present:
-        print("Welcome to Limit Order Matching Engine!\n")
+        print("\nWelcome to Limit Order Matching Engine!")
         print("Exit whenever by typing 'exit'.")
         input_prompt = "Type 'buy' or 'sell' for desired order type: "
         price_prompt = "Price: "
-        amount_prompt = "Amount: "
-        
+        amount_prompt = "Amount: "   
 
     while True:
         try:
@@ -58,11 +71,16 @@ def run_cli() -> None:
             action = Action.BUY if action_input == "buy" else Action.SELL
             price = Decimal(price_input)
             amount = int(amount_input)
-    
+
+            print(f"\n[ORDER] {action.name.upper()} {amount} @ {price}\n")
             filled = orderbook.place_limit_order(action, price, amount)
-            report_filled_orders(action, filled)
+            if filled:
+                report_filled_orders(action, filled)
+                print()
             asks, bids = orderbook.get_order_book()
             print_orderbook(asks, bids)
+            print()
+            print("-" * width)
 
         except (ValueError, InvalidOperation) as exc:
             print(exc)
