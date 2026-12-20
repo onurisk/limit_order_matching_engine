@@ -2,6 +2,7 @@ from decimal import Decimal, InvalidOperation
 import sys
 from .action import Action
 from . import matching_engine
+from collections.abc import Callable
 
 
 def report_filled_orders(action: Action, filled: list[tuple[Decimal, int]]):
@@ -34,6 +35,24 @@ def print_intro(width: int):
     print("=" * width)
 
 
+def convert_action(action: str):
+    try:
+        return Action[action.upper()]
+    except (KeyError) as exc:
+        # this exception chaining is to avoid read_input from the responsibility of knowing enum conversion
+        raise ValueError("Invalid action.") from exc
+
+
+def read_input[T](prompt: str, converter: Callable[[str], T], input_name: str) -> T | None:
+    while True:
+        current_input = input(prompt).strip().lower()
+        if current_input == "exit": return None
+        try:
+            return converter(current_input)
+        except (ValueError, InvalidOperation):
+            print(f"Please enter a valid {input_name}.")
+
+
 def run_cli() -> None:
     orderbook = matching_engine.OrderBook()
 
@@ -55,25 +74,17 @@ def run_cli() -> None:
 
     while True:
         try:
-            action_input = input(input_prompt).strip().lower()
+            action = read_input(input_prompt, convert_action, "action")
+            if action is None: break
 
-            if action_input == "exit": break
-            if action_input not in ("buy", "sell"):
-                print("Invalid action. Please try again.")
-                continue
-
-            price_input = input(price_prompt).strip()
-            if price_input == "exit": break
+            price = read_input(price_prompt, Decimal, "price")
+            if price is None: break
         
-            amount_input = input(amount_prompt).strip()
-            if amount_input == "exit": break
-        
-            action = Action.BUY if action_input == "buy" else Action.SELL
-            price = Decimal(price_input)
-            amount = int(amount_input)
+            amount = read_input(amount_prompt, int, "amount")
+            if amount is None: break
 
-            print(f"\n[ORDER] {action.name.upper()} {amount} @ {price}\n")
             filled = orderbook.place_limit_order(action, price, amount)
+            print(f"\n[ORDER] {action.name.upper()} {amount} @ {price}\n")
             if filled:
                 report_filled_orders(action, filled)
                 print()
@@ -84,10 +95,12 @@ def run_cli() -> None:
 
         except (ValueError, InvalidOperation) as exc:
             print(exc)
+            break
                 
         except (EOFError, KeyboardInterrupt):
-            print("Exiting...")
             break
+
+    print("Exiting...")
 
 
 def main():
