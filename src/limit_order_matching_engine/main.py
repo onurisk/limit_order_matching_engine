@@ -5,6 +5,8 @@ from . import matching_engine
 from collections.abc import Callable
 
 
+# CLI Output Design
+
 def report_filled_orders(action: Action, filled: list[tuple[Decimal, int]]):
     past_tense = ""
     if action is Action.BUY:
@@ -25,8 +27,8 @@ def print_orderbook(
         if not book:
             print("  None")
         else:
-            for k, v in book.items():
-                print(f"  {list(v)} @ {k}")
+            for resting_price, resting_quantities in book.items():
+                print(f"  {list(resting_quantities)} @ {resting_price}")
 
 
 def print_intro(width: int):
@@ -34,6 +36,8 @@ def print_intro(width: int):
     print("LIMIT ORDER MATCHING ENGINE".center(width))
     print("=" * width)
 
+
+# Reading and Handling Inputs
 
 def convert_action(action: str) -> Action:
     try:
