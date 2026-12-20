@@ -1,7 +1,7 @@
 [project]
 name = "limit-order-matching-engine"
 version = "0.1.0"
-description = "Add your description here"
+description = "An in-memory limit order matching engine implementing price-time priority with FIFO execution."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
