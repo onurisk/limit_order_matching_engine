@@ -35,22 +35,26 @@ def print_intro(width: int):
     print("=" * width)
 
 
-def convert_action(action: str):
+def convert_action(action: str) -> Action:
     try:
         return Action[action.upper()]
-    except (KeyError) as exc:
+    except KeyError as exc:
         # this exception chaining is to avoid read_input from the responsibility of knowing enum conversion
         raise ValueError("Invalid action.") from exc
 
 
-def read_input[T](prompt: str, converter: Callable[[str], T], input_name: str) -> T | None:
+def read_input[T](prompt: str, converter: Callable[[str], T], input_name: str, retry_on_error: bool) -> T | None:
     while True:
         current_input = input(prompt).strip().lower()
         if current_input == "exit": return None
         try:
             return converter(current_input)
         except (ValueError, InvalidOperation):
-            print(f"Please enter a valid {input_name}.")
+            if retry_on_error:
+                print(f"Please enter a valid {input_name}.")
+            else:
+                # raise exception to terminate for .txt inputs (demo mode)
+                raise
 
 
 def run_cli() -> None:
@@ -74,13 +78,13 @@ def run_cli() -> None:
 
     while True:
         try:
-            action = read_input(input_prompt, convert_action, "action")
+            action = read_input(input_prompt, convert_action, "action", user_present)
             if action is None: break
 
-            price = read_input(price_prompt, Decimal, "price")
+            price = read_input(price_prompt, Decimal, "price", user_present)
             if price is None: break
         
-            amount = read_input(amount_prompt, int, "amount")
+            amount = read_input(amount_prompt, int, "amount", user_present)
             if amount is None: break
 
             filled = orderbook.place_limit_order(action, price, amount)
@@ -95,7 +99,8 @@ def run_cli() -> None:
 
         except (ValueError, InvalidOperation) as exc:
             print(exc)
-            break
+            # terminate if the input channel is .txt (demo mode)
+            if not user_present: break
                 
         except (EOFError, KeyboardInterrupt):
             break
